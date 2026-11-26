@@ -5,7 +5,15 @@
   "latestApkUrl": "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/WPrimeExtension-v1.2.2-release.apk",
   "latestVersion": "1.2.2",
   "latestVersionCode": 16,
-  "developer": "ITL",
+  "developer": "apopovsky",
   "description": "W Prime Extension for Hammerhead Karoo that calculates anaerobic energy balance in real-time during rides.",
-  "releaseNotes": "Restored native Karoo typography and numeric sizing. Trend arrows again reserve space beside the value according to alignment preferences. Corrected half-width header spacing and battery alignment. Verified on Karoo 3 and the RemoteViews simulator."
+  "releaseNotes": "Restored native Karoo typography and numeric sizing. Trend arrows again reserve space beside the value according to alignment preferences. Corrected half-width header spacing and battery alignment. Verified on Karoo 3 and the RemoteViews simulator.",
+  "screenshotUrls": [
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/ride-overview.png",
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/ride-red.png",
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/config-parameters.png"
+  ],
+  "tags": [
+    "performance"
+  ]
 }
