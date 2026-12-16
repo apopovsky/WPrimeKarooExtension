@@ -20,12 +20,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.itl.wprimeext.BuildConfig
 import com.itl.wprimeext.utils.LogConstants
 import com.itl.wprimeext.utils.WPrimeLogger
-import dagger.hilt.android.AndroidEntryPoint
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.KarooExtension
 import io.hammerhead.karooext.internal.Emitter
@@ -41,15 +41,17 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@AndroidEntryPoint
 class WPrimeExtension : KarooExtension("wprime-id", BuildConfig.VERSION_NAME) {
-    @Inject
-    lateinit var karooSystem: KarooSystemService
+    private val karooSystem by lazy { KarooSystemService(applicationContext) }
 
     private var serviceJob: Job? = null
     private val runtime by lazy { WPrimeRuntime(this, karooSystem) }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        runtime.notifyConfigurationChanged()
+    }
 
     override val types by lazy {
         listOf(

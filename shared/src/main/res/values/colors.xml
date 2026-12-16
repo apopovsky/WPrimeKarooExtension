@@ -4,10 +4,15 @@
     <color name="colorPrimaryDark">#303F9F</color>
     <color name="colorAccent">#FF4081</color>
 
+    <!-- Adaptive Day/Night surface colors (used when dynamic colors are disabled or sensor is lost) -->
+    <color name="wprime_surface_bg">#FFFFFFFF</color>
+    <color name="wprime_surface_text">#FF000000</color>
+
     <!-- Alert colors -->
     <color name="alert_replenish_green">#FF2E7D32</color>
     <color name="alert_warning_yellow">#FFE6DE26</color>
     <color name="alert_warning_orange">#FFE5683C</color>
     <color name="alert_text">#FFFFFFFF</color>
+    <color name="alert_text_dark">#FF000000</color>
 </resources>
 

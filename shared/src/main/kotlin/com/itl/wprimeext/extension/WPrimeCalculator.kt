@@ -67,7 +67,7 @@ class SkibaDifferentialModel(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, w
 
 /**
  * Implements the Skiba 2012 monoexponential model with its specific tau function.
- * Formula: tau = 546 * e^(-0.01 * D_CP) + 316
+ * Formula: tau = 546 * e^(-0.01 * D_CP) + 316, W_bal(t + dt) = W' - (W' - W_bal) * e^(-dt / tau)
  */
 class Skiba2012Model(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime) {
     override fun update(power: Double, dt: Double): Double {
@@ -75,9 +75,10 @@ class Skiba2012Model(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime) {
         if (power > cp) {
             // Depletion
             wBal = (wBal - (power - cp) * dt).coerceAtLeast(0.0)
-        } else {
-            // Recovery: rec = ((cp - power) / wPrime) * (wPrime - wBal) * dt
-            val rec = ((cp - power) / wPrime) * (wPrime - wBal) * dt
+        } else if (power < cp) {
+            val dcp = cp - power
+            val tau = 546.0 * exp(-0.01 * dcp) + 316.0
+            val rec = (wPrime - wBal) * (1.0 - exp(-dt / tau))
             wBal = (wBal + rec).coerceAtMost(wPrime)
         }
 
@@ -88,20 +89,19 @@ class Skiba2012Model(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime) {
 
 /**
  * Implements the Bartram 2018 model with individualized tau.
- * Formula: tau = 2287 * (D_CP)^(-0.688)
+ * Formula: tau = 2287 * (D_CP)^(-0.688) (or individualized tauOverride), W_bal(t + dt) = W' - (W' - W_bal) * e^(-dt / tau)
  */
 class BartramModel(cp: Double, wPrime: Double, private val tauOverride: Double?) : BaseWPrimeModel(cp, wPrime) {
     override fun update(power: Double, dt: Double): Double {
         val oldWBal = wBal
-        val delta = if (power > cp) {
-            -(power - cp)
-        } else {
-            val dcp = (cp - power.coerceAtMost(cp)).coerceAtLeast(1.0)
-            val tau = tauOverride ?: (2287 * dcp.pow(-0.688))
-            val recRate = ((cp - power) / wPrime) * (wPrime - wBal) / tau
-            recRate
+        if (power > cp) {
+            wBal = (wBal - (power - cp) * dt).coerceAtLeast(0.0)
+        } else if (power < cp) {
+            val dcp = (cp - power).coerceAtLeast(1.0)
+            val tau = tauOverride ?: (2287.0 * dcp.pow(-0.688))
+            val rec = (wPrime - wBal) * (1.0 - exp(-dt / tau))
+            wBal = (wBal + rec).coerceAtMost(wPrime)
         }
-        wBal = (wBal + delta * dt).coerceIn(0.0, wPrime)
 
         if (wBal == 0.0 && oldWBal > 0.0) logDepletion()
         return wBal
@@ -110,7 +110,7 @@ class BartramModel(cp: Double, wPrime: Double, private val tauOverride: Double?)
 
 /**
  * Implements the Caen/Lievens model with domain-dependent tau.
- * Tau varies by power domain: <60% CP, 60-90% CP, >90% CP
+ * Tau varies by power domain: <60% CP (350s), 60-90% CP (700s), >=90% CP (1000s)
  */
 class CaenLievensModel(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime) {
     private fun domainTau(power: Double): Double {
@@ -129,13 +129,13 @@ class CaenLievensModel(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime)
 
     override fun update(power: Double, dt: Double): Double {
         val oldWBal = wBal
-        val delta = if (power > cp) {
-            -(power - cp)
-        } else {
+        if (power > cp) {
+            wBal = (wBal - (power - cp) * dt).coerceAtLeast(0.0)
+        } else if (power < cp) {
             val tau = domainTau(power)
-            ((cp - power) / wPrime) * (wPrime - wBal) / tau
+            val rec = (wPrime - wBal) * (1.0 - exp(-dt / tau))
+            wBal = (wBal + rec).coerceAtMost(wPrime)
         }
-        wBal = (wBal + delta * dt).coerceIn(0.0, wPrime)
 
         if (wBal == 0.0 && oldWBal > 0.0) logDepletion()
         return wBal
@@ -152,7 +152,7 @@ class ChorleyModel(cp: Double, wPrime: Double) : BaseWPrimeModel(cp, wPrime) {
         if (power > cp) {
             // Depletion
             wBal = (wBal - (power - cp) * dt).coerceAtLeast(0.0)
-        } else {
+        } else if (power < cp) {
             // Recovery: bi-exponential (rec is already an energy amount, not a rate)
             val deficit = (wPrime - wBal).coerceAtLeast(0.0)
             val aFast = 0.3 * deficit

@@ -1,10 +1,8 @@
 package com.itl.wprimeext.simulator
 
 import android.app.Application
-import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
-@HiltAndroidApp
 class SimulatorApplication : Application() {
     override fun onCreate() {
         super.onCreate()

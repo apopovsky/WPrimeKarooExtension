@@ -3,6 +3,7 @@ package com.itl.wprimeext.extension
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
@@ -20,13 +21,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 abstract class WPrimeDataTypeBase(
@@ -46,10 +49,17 @@ abstract class WPrimeDataTypeBase(
         val shared = runtime
         val job = CoroutineScope(Dispatchers.IO).launch {
             shared.state.map { snapshot ->
-                // Map using this snapshot's capacity, not a separately changing configuration.
-                getStreamValue(snapshot)
-            }.distinctUntilChanged().collect { value ->
-                emitter.onNext(StreamState.Streaming(DataPoint(dataTypeId, values = mapOf(DataType.Field.SINGLE to value))))
+                when {
+                    snapshot.rideState == WPrimeRideState.IDLE -> StreamState.Idle
+
+                    snapshot.rideState == WPrimeRideState.RECORDING && !snapshot.sensorAvailable -> StreamState.NotAvailable
+
+                    else -> StreamState.Streaming(
+                        DataPoint(dataTypeId, values = mapOf(DataType.Field.SINGLE to getStreamValue(snapshot))),
+                    )
+                }
+            }.distinctUntilChanged().collect { streamState ->
+                emitter.onNext(streamState)
             }
         }
         emitter.setCancellable { job.cancel() }
@@ -59,23 +69,30 @@ abstract class WPrimeDataTypeBase(
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         val job = CoroutineScope(Dispatchers.IO).launch {
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
-            val source = if (config.preview) previewDataFlow() else runtime.state
+            val source = if (config.preview) {
+                previewDataFlow().map { it to 0 }
+            } else {
+                runtime.state.combine(runtime.themeVersion) { snapshot, themeVersion -> snapshot to themeVersion }
+            }
             var lastRenderMs: Long? = null
-            source.map { snapshot ->
-
-                RenderState(snapshot, getDisplayText(snapshot))
+            source.map { (snapshot, themeVersion) ->
+                RenderState(snapshot, getDisplayText(snapshot), themeVersion)
             }.distinctUntilChanged { old, new -> old.key() == new.key() }.conflate().collect { render ->
                 val remaining = lastRenderMs?.let { it + 1000L - SystemClock.elapsedRealtime() } ?: 0L
                 if (remaining > 0L) delay(remaining)
                 val data = render.snapshot
                 val presentation = data.presentation()
+                val backgroundColor = presentation.backgroundColor?.let(::ColorProvider)
+                    ?: DayNightColorProvider(day = Color.White, night = Color.Black)
+                val textColor = presentation.textColor?.let(::ColorProvider)
+                    ?: DayNightColorProvider(day = Color.Black, night = Color.White)
                 withContext(Dispatchers.Main) {
                     val view = glance.compose(context, DpSize.Unspecified) {
                         WPrimeGlanceView(
                             value = render.text,
                             fieldLabel = getFieldLabel(),
-                            backgroundColor = ColorProvider(presentation.backgroundColor),
-                            textColor = ColorProvider(presentation.textColor),
+                            backgroundColor = backgroundColor,
+                            textColor = textColor,
                             currentPower = data.currentPower.toInt(), criticalPower = data.criticalPower.toInt(),
                             wPrimeJoules = data.wPrimeJoules, anaerobicCapacity = data.anaerobicCapacity,
                             textSize = config.textSize, alignment = config.alignment,
@@ -90,7 +107,7 @@ abstract class WPrimeDataTypeBase(
         emitter.setCancellable { job.cancel() }
     }
 
-    private data class RenderState(val snapshot: WPrimeSnapshot, val text: String) {
+    private data class RenderState(val snapshot: WPrimeSnapshot, val text: String, val themeVersion: Int) {
         fun key(): List<Any> {
             val presentation = snapshot.presentation()
             val powerDelta = snapshot.currentPower.toInt() - snapshot.criticalPower.toInt()
@@ -99,17 +116,15 @@ abstract class WPrimeDataTypeBase(
             } else {
                 ((powerDelta / 150f).coerceIn(-1f, 1f) * 90f / 15f).roundToInt()
             }
-            return listOf(text, presentation, arrow)
+            return listOf(text, presentation, arrow, themeVersion)
         }
     }
-    private fun previewDataFlow(): Flow<WPrimeSnapshot> = flow {
+
+    private fun previewDataFlow(): Flow<WPrimeSnapshot> {
         val engine = WPrimeEngine()
         engine.setRideState(WPrimeRideState.RECORDING, 0L)
-        var time = 0L
-        while (true) {
-            emit(engine.updatePower(if (time % 60000L < 30000L) 400.0 else 100.0, time))
-            time += 1000L
-            delay(1000L)
-        }
+        engine.updatePower(380.0, 0L)
+        val snapshot = engine.updatePower(380.0, 15_000L)
+        return flowOf(snapshot)
     }
 }

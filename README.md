@@ -117,10 +117,10 @@ During a ride:
 | Model | Implementation status | Notes |
 | --- | --- | --- |
 | Skiba Differential (2014) | Default | Differential update with bounded balance |
-| Skiba 2012 Monoexponential | Needs correction | Currently uses differential recovery; documented tau is not applied |
-| Bartram 2018 | Needs validation | App uses configured tau rather than the formula fallback |
-| Caen/Lievens Domain | Needs validation | Hardcoded domain recovery constants |
-| Chorley 2023 Bi-Exponential | Simplified | Repartitions the deficit at each update; results depend on update cadence |
+| Skiba 2012 Monoexponential | Exponential | Closed-form recovery with `τ = 546·exp(−0.01·D_CP) + 316` |
+| Bartram 2018 | Exponential | Closed-form recovery with configurable `τ` (formula fallback `2287·D_CP^(−0.688)`) |
+| Caen/Lievens Domain | Exponential | Closed-form recovery with domain-dependent `τ` (`350 / 700 / 1000 s`) |
+| Chorley 2023 Bi-Exponential | Simplified | Bi-exponential fast/slow recovery below CP |
 | Weigend 2022 Hydraulic | Simplified | Configurable kIn inflow |
 
 For formulas and implementation notes, see [docs/wprime-algorithms.md](docs/wprime-algorithms.md).
@@ -184,7 +184,7 @@ app/build/outputs/apk/debug/WPrimeExtension-v<version>-debug.apk
 
 ## Technical Notes
 
-- Kotlin Android app using MVVM, Hilt, Jetpack Compose, Glance, DataStore, and karoo-ext.
+- Kotlin Android app using MVVM, Jetpack Compose, Glance, DataStore, and karoo-ext.
 - The extension registers two graphical data fields via `extension_info.xml`.
 - One serialized ride runtime owns raw-power integration; both fields, alerts and FIT consume its immutable snapshot.
 - Cosmetic settings preserve W′. CP, capacity or model changes preserve the remaining fraction and start a new integration interval.
@@ -208,6 +208,13 @@ Choose **Full-width row**, **Half-row**, **Compact full-width row**, **Compact H
 
 This renders real Glance RemoteViews; it does not emulate Karoo firmware, host services, audible alerts or FIT-file generation. Those and battery usage still need final device checks. The laboratory has a separate package, configuration store and APK; its guarded launcher only installs on emulators.
 Modules: `app` contains the Karoo extension/runtime; `shared` contains the engine, settings and UI; `simulator` contains the laboratory and replay controls.
+
+## What's new in 1.3.0
+
+- Corrected exponential recovery equations for Skiba 2012, Bartram 2018, Caen/Lievens, and Chorley (no recovery at `P = CP`).
+- Treated power meter coasting (`StreamState.Idle`) as 0 W recovery instead of sensor loss.
+- Added Day/Night theme support to data fields (when dynamic colors are off or sensor is lost) and the Settings app (`WPrimeExtensionTheme`), plus high-contrast dark text on yellow alerts.
+- Switched Data Page Editor previews to a static snapshot, reported `StreamState.Idle`/`NotAvailable` in numeric streams, removed Hilt/KSP and `material-icons-extended` bloat, and fixed CI to validate and upload all `manifest.json` screenshots.
 
 ## What's new in 1.2.2
 

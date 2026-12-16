@@ -156,6 +156,16 @@ jobs:
         prefix = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/'
         assert manifest['latestApkUrl'] == prefix + f'WPrimeExtension-v{version}-release.apk'
         assert manifest['iconUrl'] == prefix + 'wprime-icon.png'
+        assert Path('assets/wprime-icon.png').is_file(), 'Missing assets/wprime-icon.png'
+        screenshots = manifest.get('screenshotUrls', [])
+        assert screenshots, 'screenshotUrls must not be empty'
+        seen = set()
+        for url in screenshots:
+            assert url.startswith(prefix), f'Screenshot URL tag mismatch: {url}'
+            name = url.removeprefix(prefix)
+            assert '/' not in name and name not in seen, f'Invalid or duplicate screenshot name: {name}'
+            seen.add(name)
+            assert Path('assets', name).is_file() or Path('media', name).is_file(), f'Missing screenshot file: {name}'
         PY
 
     - name: Restore release signing key
@@ -238,8 +248,21 @@ jobs:
 
         tag = os.environ['RELEASE_TAG']
         repo = os.environ['GITHUB_REPOSITORY']
-        files = [Path(f'app/build/outputs/apk/release/WPrimeExtension-{tag}-release.apk'),
-                 Path('app/manifest.json'), Path('assets/wprime-icon.png')]
+        manifest = json.loads(Path('app/manifest.json').read_text())
+        prefix = f'https://github.com/{repo}/releases/download/{tag}/'
+        def resolve_asset(url):
+            name = url.removeprefix(prefix)
+            for directory in ('assets', 'media'):
+                candidate = Path(directory, name)
+                if candidate.is_file():
+                    return candidate
+            raise SystemExit('Missing local asset for manifest URL: ' + url)
+        files = [
+            Path(f'app/build/outputs/apk/release/WPrimeExtension-{tag}-release.apk'),
+            Path('app/manifest.json'),
+            resolve_asset(manifest['iconUrl']),
+            *(resolve_asset(url) for url in manifest.get('screenshotUrls', [])),
+        ]
         # Validate every local asset before making changes to the release.
         digests = {path.name: 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
         pages = json.loads(gh('api', '--paginate', '--slurp', f'repos/{repo}/releases'))

@@ -62,4 +62,26 @@ class WPrimePowerInputTest {
         assertEquals(before, engine.tick(3000))
         assertEquals(11800.0, input.accept(sample(350.0, 2000, 2)).snapshot!!.wPrimeJoules, 0.0001)
     }
+
+    @Test fun idleAfterConnectionCountsAsCoastingRecoveryNotSensorLoss() {
+        val engine = recording()
+        val input = WPrimePowerInput(engine)
+        input.accept(sample(450.0, 1000, 1))
+        input.accept(sample(450.0, 6000, 2))
+        val depleted = engine.snapshot().wPrimeJoules
+        val coasting = input.accept(TimedStreamState(StreamState.Idle, 11000, 3)).snapshot!!
+        assertTrue(coasting.sensorAvailable)
+        assertEquals(0.0, coasting.currentPower, 0.0)
+        assertTrue(coasting.wPrimeJoules > depleted)
+    }
+
+    @Test fun notAvailableAndSearchingMarkSensorUnavailableAndResetConnection() {
+        val engine = recording()
+        val input = WPrimePowerInput(engine)
+        input.accept(sample(450.0, 1000, 1))
+        val lost = input.accept(TimedStreamState(StreamState.NotAvailable, 2000, 2)).snapshot!!
+        assertTrue(!lost.sensorAvailable)
+        val idleBeforeReconnect = input.accept(TimedStreamState(StreamState.Idle, 3000, 3)).snapshot!!
+        assertTrue(!idleBeforeReconnect.sensorAvailable)
+    }
 }

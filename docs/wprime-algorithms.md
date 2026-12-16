@@ -13,14 +13,14 @@ Settings validate finite positive CP, capacity, tau and kIn; the engine also acc
 
 All models deplete above CP by `(P − C) × dt`, with the balance bounded at zero. Recovery differences are below. The enum names are persisted API identifiers; renaming requires migration.
 
-| Enum / class | Recovery implemented at P ≤ C | Important limitations |
+| Enum / class | Recovery implemented at P < C | Important limitations |
 | --- | --- | --- |
 | `SKIBA_DIFFERENTIAL` / SkibaDifferentialModel | `B ← clamp(B + ((C−P)/A) D dt, 0, A)`; rate is zero when A≤0 | Default. Explicit Euler update can vary with timestep. |
-| `SKIBA_2012` / Skiba2012Model | `B ← min(A, B + ((C−P)/A) D dt)` | Same recovery as Differential for valid positive inputs. The tau expression in KDoc is not computed; no classic monoexponential-history integration is implemented. |
-| `BARTRAM` / BartramModel | `B ← clamp(B + ((C−P)/A) D dt/tau, 0, A)` | tau is the supplied override, otherwise `2287 × max(C−min(P,C), 1)^(-0.688)`. The app supplies a non-null tau (default 300), so the fallback is not used by current application callers. Dimensional/scientific interpretation needs validation. |
-| `CAEN_LIEVENS` / CaenLievensModel | Same rate as Bartram, using tau=350 when P/C<0.6, 700 when P/C<0.9, otherwise 1000 | Hardcoded domain constants; CP≤0 returns tau=1000. Scientific basis and rate units need validation. |
-| `CHORLEY` / ChorleyModel | `B ← min(A, B + 0.3D(1−exp(−dt/60)) + 0.7D(1−exp(−dt/400)))` | Constants and component weights are fixed. Repartitions the remaining deficit every step; no independent fast/slow reservoir states. Recovery also occurs at P=C. |
-| `WEIGEND` / WeigendHydraulicModel | For P<C: `B ← clamp(B + kIn(C−P)(1−B/A)dt, 0, A)`; no inflow at P=C | Default kIn=0.002. Simplified single-balance hydraulic implementation; capacity validation and parameter interpretation need review. |
+| `SKIBA_2012` / Skiba2012Model | `τ = 546·exp(−0.01·(C−P)) + 316`; `B ← min(A, B + D·(1 − exp(−dt/τ)))` | Closed-form monoexponential recovery step using Skiba 2012 `τ(D_CP)`; no recovery at `P = C`. |
+| `BARTRAM` / BartramModel | `τ = tauOverride ?: 2287·max(C−P, 1)^(−0.688)`; `B ← min(A, B + D·(1 − exp(−dt/τ)))` | Closed-form exponential recovery. The app supplies the configured `tauRecovery` override (default 300 s); `null` uses the Bartram 2018 power-law formula. |
+| `CAEN_LIEVENS` / CaenLievensModel | `B ← min(A, B + D·(1 − exp(−dt/τ)))` with `τ = 350` (`P/C<0.6`), `700` (`<0.9`), `1000` (`≥0.9`) | Closed-form exponential recovery with fixed domain constants; no recovery at `P = C`. |
+| `CHORLEY` / ChorleyModel | `B ← min(A, B + 0.3D(1−exp(−dt/60)) + 0.7D(1−exp(−dt/400)))` | Constants and component weights are fixed. Repartitions the remaining deficit every step; no recovery at `P = C`. |
+| `WEIGEND` / WeigendHydraulicModel | For P<C: `B ← clamp(B + kIn(C−P)(1−B/A)dt, 0, A)`; no inflow at P=C | Default kIn=0.002. Simplified single-balance hydraulic implementation. |
 
 Bartram, Caen, Differential and Weigend clamp balance to [0,A]. Skiba2012 and Chorley clamp depletion at zero and recovery at A. Do not duplicate replacement Kotlin implementations here; change the source and focused tests together.
 

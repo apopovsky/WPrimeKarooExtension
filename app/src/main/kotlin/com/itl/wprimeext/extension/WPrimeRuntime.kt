@@ -26,7 +26,13 @@ class WPrimeRuntime(context: Context, private val karooSystem: KarooSystemServic
     private val alerts = WPrimeAlertManager(karooSystem)
     private val mutableState = MutableStateFlow(engine.snapshot())
     val state = mutableState.asStateFlow()
+    private val mutableThemeVersion = MutableStateFlow(0)
+    val themeVersion = mutableThemeVersion.asStateFlow()
     private var scope: CoroutineScope? = null
+
+    fun notifyConfigurationChanged() {
+        mutableThemeVersion.value += 1
+    }
 
     @Synchronized fun start() {
         if (scope != null) return

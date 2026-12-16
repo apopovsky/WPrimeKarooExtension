@@ -1,17 +1,17 @@
 {
   "label": "W Prime Extension",
   "packageName": "com.itl.wprimeext",
-  "iconUrl": "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/wprime-icon.png",
-  "latestApkUrl": "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/WPrimeExtension-v1.2.2-release.apk",
-  "latestVersion": "1.2.2",
-  "latestVersionCode": 16,
+  "iconUrl": "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.3.0/wprime-icon.png",
+  "latestApkUrl": "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.3.0/WPrimeExtension-v1.3.0-release.apk",
+  "latestVersion": "1.3.0",
+  "latestVersionCode": 17,
   "developer": "apopovsky",
   "description": "W Prime Extension for Hammerhead Karoo that calculates anaerobic energy balance in real-time during rides.",
-  "releaseNotes": "Restored native Karoo typography and numeric sizing. Trend arrows again reserve space beside the value according to alignment preferences. Corrected half-width header spacing and battery alignment. Verified on Karoo 3 and the RemoteViews simulator.",
+  "releaseNotes": "v1.3.0: Fixed exponential recovery equations for Skiba 2012, Bartram 2018, Caen/Lievens and Chorley models. Treated power meter coasting (Idle) as 0 W recovery instead of sensor loss. Added Day/Night theme support for data fields and Settings, improved yellow alert contrast, made Data Page Editor preview static, and streamlined dependencies.",
   "screenshotUrls": [
-    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/ride-overview.png",
-    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/ride-red.png",
-    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.2.2/config-parameters.png"
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.3.0/ride-overview.png",
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.3.0/ride-red.png",
+    "https://github.com/apopovsky/WPrimeKarooExtension/releases/download/v1.3.0/config-parameters.png"
   ],
   "tags": [
     "performance"

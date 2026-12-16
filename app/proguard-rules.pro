@@ -22,3 +22,4 @@
 
 -keep class com.itl.wprimeext.extension.** { *; }
 -keep class io.hammerhead.karooext.** { *; }
+-dontwarn io.hammerhead.karooext.**

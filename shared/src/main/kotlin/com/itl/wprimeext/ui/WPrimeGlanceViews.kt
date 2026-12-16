@@ -21,6 +21,7 @@ import androidx.glance.LocalContext
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
+import androidx.glance.color.DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -223,7 +224,16 @@ fun WPrimeGlanceView(
                         remoteViews = RemoteViews(context.packageName, R.layout.wprime_value).apply {
                             setTextViewText(R.id.wprime_value, value)
                             setTextViewTextSize(R.id.wprime_value, TypedValue.COMPLEX_UNIT_SP, fittedTextSp)
-                            setTextColor(R.id.wprime_value, textColor.getColor(context).toArgb())
+                            if (android.os.Build.VERSION.SDK_INT >= 31 && textColor is DayNightColorProvider) {
+                                setColorInt(
+                                    R.id.wprime_value,
+                                    "setTextColor",
+                                    textColor.day.toArgb(),
+                                    textColor.night.toArgb(),
+                                )
+                            } else {
+                                setTextColor(R.id.wprime_value, textColor.getColor(context).toArgb())
+                            }
                             if (android.os.Build.VERSION.SDK_INT >= 31) {
                                 // The font line is taller than its digits. Give TextView the
                                 // complete line height to avoid internal clipping before translation.
@@ -363,39 +373,6 @@ private fun TitleRow(
             ),
             modifier = GlanceModifier.padding(top = textTopPadding),
         )
-    }
-}
-
-@SuppressLint("RestrictedApi")
-@Composable
-fun WPrimeNotAvailableGlanceView(
-    message: String = "N/A",
-    isKaroo3: Boolean = true,
-) {
-    Box(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .let { if (isKaroo3) it.cornerRadius(12.dp) else it.cornerRadius(0.dp) }
-            .padding(1.dp),
-    ) {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(Color.Gray)
-                .padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.Vertical.CenterVertically,
-        ) {
-            Text(
-                text = message,
-                style = TextStyle(
-                    color = UnitColorProvider(Color.White),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                ),
-            )
-        }
     }
 }
 

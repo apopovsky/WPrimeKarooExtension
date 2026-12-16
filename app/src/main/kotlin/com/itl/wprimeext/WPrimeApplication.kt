@@ -18,10 +18,8 @@ package com.itl.wprimeext
 
 import android.app.Application
 import com.itl.wprimeext.utils.WPrimeLogger
-import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
-@HiltAndroidApp
 class WPrimeApplication : Application() {
 
     override fun onCreate() {

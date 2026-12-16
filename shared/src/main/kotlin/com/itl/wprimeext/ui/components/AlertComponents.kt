@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.itl.wprimeext.extension.AlertType
 import com.itl.wprimeext.extension.WPrimeAlert
+import com.itl.wprimeext.shared.R
 import kotlin.math.roundToInt
 
 private val RecoverColor = Color(0xFF4CAF50)
@@ -223,11 +222,19 @@ private fun ThresholdStepButton(
             modifier = Modifier.size(16.dp),
             shape = CircleShape,
         ) {
-            Icon(
-                imageVector = if (isIncrease) Icons.Default.Add else Icons.Default.Remove,
-                contentDescription = if (isIncrease) "Increase threshold" else "Decrease threshold",
-                modifier = Modifier.size(18.dp),
-            )
+            if (isIncrease) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Increase threshold",
+                    modifier = Modifier.size(18.dp),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_remove),
+                    contentDescription = "Decrease threshold",
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -424,11 +431,9 @@ private fun SoundToggle(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = if (soundEnabled) {
-                    Icons.AutoMirrored.Filled.VolumeUp
-                } else {
-                    Icons.AutoMirrored.Filled.VolumeOff
-                },
+                painter = painterResource(
+                    if (soundEnabled) R.drawable.ic_volume_up else R.drawable.ic_volume_off,
+                ),
                 contentDescription = null,
             )
             Spacer(modifier = Modifier.width(8.dp))

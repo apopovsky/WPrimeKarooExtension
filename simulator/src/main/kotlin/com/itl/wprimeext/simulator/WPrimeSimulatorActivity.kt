@@ -1,5 +1,6 @@
 package com.itl.wprimeext.simulator
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -16,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -45,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 
 /** Debug-only local host: real persisted settings, no Karoo service or real FIT writer. */
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
@@ -288,6 +291,7 @@ class WPrimeSimulatorActivity : Activity() {
         }
     }
 
+    @SuppressLint("RestrictedApi")
     private fun renderFields() {
         if (!::fields.isInitialized) return
         render?.cancel()
@@ -324,13 +328,17 @@ class WPrimeSimulatorActivity : Activity() {
                 val pixelHeight = (height / 2f * resources.displayMetrics.density).toInt()
                 fields.addView(frame, FrameLayout.LayoutParams(pixelWidth, pixelHeight))
                 try {
-                    val displayText = if (kj) String.format(Locale.getDefault(), "%.1f", s.wPrimeJoules / 1000) else s.percentage.toInt().toString()
+                    val displayText = if (kj) String.format(Locale.US, "%.1f", s.wPrimeJoules / 1000) else s.percentage.toInt().toString()
+                    val backgroundColor = presentation.backgroundColor?.let(::ColorProvider)
+                        ?: DayNightColorProvider(day = Color.White, night = Color.Black)
+                    val textColor = presentation.textColor?.let(::ColorProvider)
+                        ?: DayNightColorProvider(day = Color.Black, night = Color.White)
                     val remote = GlanceRemoteViews().compose(this@WPrimeSimulatorActivity, DpSize.Unspecified) {
                         WPrimeGlanceView(
                             value = displayText,
                             fieldLabel = if (kj) "W' (kJ)" else "%W'",
-                            backgroundColor = ColorProvider(presentation.backgroundColor),
-                            textColor = ColorProvider(presentation.textColor),
+                            backgroundColor = backgroundColor,
+                            textColor = textColor,
                             currentPower = s.currentPower.toInt(), criticalPower = s.criticalPower.toInt(),
                             wPrimeJoules = s.wPrimeJoules, anaerobicCapacity = s.anaerobicCapacity,
                             textSize = if (width <= 400) {

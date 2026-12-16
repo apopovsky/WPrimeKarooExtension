@@ -19,14 +19,8 @@ plugins {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // For local publishes of karoo-ext
-        mavenLocal()
         google()
         mavenCentral()
-        // mapbox
-        maven {
-            url = uri("https://api.mapbox.com/downloads/v2/releases/maven")
-        }
         // karoo-ext
         maven {
             url = uri("https://maven.pkg.github.com/hammerheadnav/karoo-ext")

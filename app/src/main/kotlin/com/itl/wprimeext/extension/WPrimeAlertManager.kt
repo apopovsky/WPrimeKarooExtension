@@ -74,6 +74,11 @@ class WPrimeAlertManager(
             AlertType.DROP -> "W' dropped to ${"%.0f".format(currentPercentage)}%"
         }
 
+        val textColor = when (alert.alertType) {
+            AlertType.DROP if alert.thresholdPercentage > 10 -> R.color.alert_text_dark
+            else -> R.color.alert_text
+        }
+
         // Dispatch in-ride alert
         val inRideAlert = InRideAlert(
             id = "wprime_alert_${alert.id}",
@@ -82,7 +87,7 @@ class WPrimeAlertManager(
             detail = detail,
             autoDismissMs = ALERT_AUTO_DISMISS_MS,
             backgroundColor = backgroundColor,
-            textColor = R.color.alert_text,
+            textColor = textColor,
         )
         karooSystem.dispatch(inRideAlert)
 

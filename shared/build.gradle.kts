@@ -1,7 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.google.dagger.hilt.android)
-    alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.jetbrains.kotlin.serialization)
     alias(libs.plugins.jetbrains.kotlin.compose)
 }
@@ -43,15 +41,17 @@ dependencies {
     api(libs.androidx.ui.graphics)
     api(libs.androidx.ui.tooling.preview)
     api(libs.androidx.material3)
-    api(libs.androidx.material.icons.extended)
+    api(libs.androidx.material.icons.core)
     debugImplementation(libs.androidx.ui.tooling)
 
     api(libs.androidx.activity.compose)
 
     // glance for extension views
     api(libs.androidx.glance.appwidget)
-    api(libs.androidx.glance.preview)
-    api(libs.androidx.glance.appwidget.preview)
+    compileOnly(libs.androidx.glance.preview)
+    compileOnly(libs.androidx.glance.appwidget.preview)
+    debugImplementation(libs.androidx.glance.preview)
+    debugImplementation(libs.androidx.glance.appwidget.preview)
 
     api(libs.androidx.lifecycle.runtime.ktx)
     // allows retrieving viewmodels from within a composable
@@ -64,13 +64,6 @@ dependencies {
 
     // datastore
     api(libs.androidx.datastore.preferences)
-
-
-    // Hilt
-    ksp(libs.kotlinMetadataJvm)
-    ksp(libs.hilt.android.compiler)
-    api(libs.hilt.android)
-
 
     constraints {
         api(libs.kotlinStdlibJdk7) {

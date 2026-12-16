@@ -25,20 +25,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dagger.hilt.android.AndroidEntryPoint
+import com.itl.wprimeext.ui.theme.WPrimeExtensionTheme
 
 @Composable
 fun Main() {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
-        ConfigurationScreen()
+    WPrimeExtensionTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            ConfigurationScreen()
+        }
     }
 }
 
 @SuppressLint("SetTextI18n")
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {

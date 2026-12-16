@@ -151,4 +151,30 @@ class WPrimeEngineTest {
             0.001,
         )
     }
+
+    @Test fun exponentialRecoveryModelsUseDimensionallySoundTauAndNoRecoveryAtCp() {
+        val cp = 250.0
+        val wPrime = 12000.0
+        val dt = 30.0
+        val deficit = 6000.0
+
+        val skiba2012 = Skiba2012Model(cp, wPrime).apply { restoreBalance(wPrime - deficit) }
+        val expectedSkibaTau = 546.0 * kotlin.math.exp(-0.01 * 150.0) + 316.0
+        assertEquals(wPrime - deficit * kotlin.math.exp(-dt / expectedSkibaTau), skiba2012.update(100.0, dt), 0.01)
+        val atCp = skiba2012.getCurrentWPrime()
+        assertEquals(atCp, skiba2012.update(cp, dt), 0.0001)
+
+        val bartramFormula = BartramModel(cp, wPrime, tauOverride = null).apply { restoreBalance(wPrime - deficit) }
+        val expectedBartramTau = 2287.0 * Math.pow(150.0, -0.688)
+        assertEquals(wPrime - deficit * kotlin.math.exp(-dt / expectedBartramTau), bartramFormula.update(100.0, dt), 0.01)
+
+        val bartramOverride = BartramModel(cp, wPrime, tauOverride = 300.0).apply { restoreBalance(wPrime - deficit) }
+        assertEquals(wPrime - deficit * kotlin.math.exp(-dt / 300.0), bartramOverride.update(100.0, dt), 0.01)
+
+        val caen = CaenLievensModel(cp, wPrime).apply { restoreBalance(wPrime - deficit) }
+        assertEquals(wPrime - deficit * kotlin.math.exp(-dt / 350.0), caen.update(100.0, dt), 0.01)
+
+        val chorley = ChorleyModel(cp, wPrime).apply { restoreBalance(wPrime - deficit) }
+        assertEquals(wPrime - deficit, chorley.update(cp, dt), 0.0001)
+    }
 }
